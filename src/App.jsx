@@ -26,10 +26,17 @@ function formatDate(timestamp) {
   return `${date.getMonth() + 1}/${date.getDate()}(${days[date.getDay()]})`
 }
 
+// 時間フォーマット（3時間予報用）
+function formatHour(timestamp) {
+  const date = new Date(timestamp * 1000)
+  return `${date.getHours()}:00`
+}
+
 function App() {
   const [city, setCity] = useState('')
   const [weather, setWeather] = useState(null)
   const [forecast, setForecast] = useState(null)
+  const [hourlyForecast, setHourlyForecast] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [favorites, setFavorites] = useState([])
@@ -95,6 +102,8 @@ function App() {
 
       if (forecastRes.ok) {
         const forecastData = await forecastRes.json()
+        // 3時間ごとの予報（24時間分 = 8件）
+        setHourlyForecast(forecastData.list.slice(0, 8))
         // 1日1件に絞る（12:00のデータを優先）
         const dailyForecast = processForecast(forecastData.list)
         setForecast(dailyForecast)
@@ -318,6 +327,30 @@ function App() {
               <span className="sun-label">日の入り</span>
               <span className="sun-value">{formatTime(weather.sys.sunset, weather.timezone)}</span>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3時間ごとの予報 */}
+      {hourlyForecast && hourlyForecast.length > 0 && (
+        <div className="hourly-section">
+          <h3 className="section-title">3時間ごとの予報</h3>
+          <div className="hourly-list">
+            {hourlyForecast.map((item, index) => (
+              <div key={index} className="hourly-item">
+                <div className="hourly-time">{formatHour(item.dt)}</div>
+                <img
+                  src={getWeatherIcon(item.weather[0].icon)}
+                  alt={item.weather[0].description}
+                  className="hourly-icon"
+                />
+                <div className="hourly-temp">{Math.round(item.main.temp)}°</div>
+                <div className="hourly-details">
+                  <span className="hourly-humidity">💧{item.main.humidity}%</span>
+                  <span className="hourly-wind">💨{item.wind.speed}m/s</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
